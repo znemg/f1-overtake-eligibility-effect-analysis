@@ -5,3 +5,9 @@ __pycache__/
 *.parquet
 .ipynb_checkpoints/
 f1analysis/
+
+# Archived / stale files (moved here during 2026-10 cleanup; local only)
+_archive/
+.claude/
+_private/
+_baseline/

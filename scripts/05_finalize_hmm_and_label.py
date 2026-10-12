@@ -39,12 +39,13 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-PROJECT_DIR = "/Users/zhangyimeng/SportsAnalytics/f1"
+from f1energy.config import PROJECT_ROOT, TELEMETRY_DIR
+PROJECT_DIR = str(PROJECT_ROOT)
 PROCESSED_DIR = f"{PROJECT_DIR}/data/processed"
 MODELS_DIR = f"{PROJECT_DIR}/models"
 CANDIDATES_DIR = f"{MODELS_DIR}/candidate_models"
 DIAGNOSTICS_DIR = f"{PROJECT_DIR}/diagnostics"
-CORNERS_PATH = "/Users/zhangyimeng/SportsAnalytics/2026/Miami Grand Prix/Race/corners.json"
+CORNERS_PATH = str(TELEMETRY_DIR / "corners.json")
 N_COMPONENTS = int(sys.argv[1]) if len(sys.argv) > 1 else 6
 
 FEATURE_COLS = ['speed', 'throttle', 'brake', 'acc_x', 'acc_y']

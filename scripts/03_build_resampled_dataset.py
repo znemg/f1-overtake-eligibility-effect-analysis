@@ -16,9 +16,10 @@ import os
 import numpy as np
 import pandas as pd
 
-PROJECT_DIR = "/Users/zhangyimeng/SportsAnalytics/f1"
+from f1energy.config import PROJECT_ROOT, TELEMETRY_DIR
+PROJECT_DIR = str(PROJECT_ROOT)
 PROCESSED_DIR = f"{PROJECT_DIR}/data/processed"
-RACE_DIR = "/Users/zhangyimeng/SportsAnalytics/2026/Miami Grand Prix/Race"
+RACE_DIR = str(TELEMETRY_DIR)
 GRID_STEP = 5.0
 
 master = pd.read_csv(f"{PROCESSED_DIR}/master_laps_metadata.csv", index_col=0)

@@ -22,7 +22,8 @@ import numpy as np
 pd.set_option('display.max_columns', 50)
 pd.set_option('display.width', 200)
 
-PROJECT_DIR = "/Users/zhangyimeng/SportsAnalytics/f1"
+from f1energy.config import PROJECT_ROOT
+PROJECT_DIR = str(PROJECT_ROOT)
 RAW_DIR = f"{PROJECT_DIR}/data/raw"
 PROCESSED_DIR = f"{PROJECT_DIR}/data/processed"
 REPORTS_DIR = f"{PROJECT_DIR}/reports"

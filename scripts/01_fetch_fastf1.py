@@ -18,10 +18,11 @@ import os
 pd.set_option('display.max_columns', 50)
 pd.set_option('display.width', 200)
 
-PROJECT_DIR = "/Users/zhangyimeng/SportsAnalytics/f1"
+from f1energy.config import PROJECT_ROOT, FASTF1_CACHE_DIR
+PROJECT_DIR = str(PROJECT_ROOT)
 RAW_DIR = f"{PROJECT_DIR}/data/raw"
 REPORTS_DIR = f"{PROJECT_DIR}/reports"
-CACHE_DIR = os.path.expanduser("~/Library/Caches/fastf1")
+CACHE_DIR = str(FASTF1_CACHE_DIR)
 
 fastf1.Cache.enable_cache(CACHE_DIR)
 

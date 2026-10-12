@@ -62,7 +62,8 @@ import joblib
 import warnings
 warnings.filterwarnings('ignore')
 
-PROJECT_DIR = "/Users/zhangyimeng/SportsAnalytics/f1"
+from f1energy.config import PROJECT_ROOT
+PROJECT_DIR = str(PROJECT_ROOT)
 PROCESSED_DIR = f"{PROJECT_DIR}/data/processed"
 MODELS_DIR = f"{PROJECT_DIR}/models"
 CANDIDATES_DIR = f"{MODELS_DIR}/candidate_models"
