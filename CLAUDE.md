@@ -851,13 +851,29 @@ f1/
 - **Code migration per `migration_plan.md` (started 2026-10-12).** Stage 0
   inventory + Gate 0 decisions: `migration_stage0_inventory.md`. `_baseline/`
   snapshot of `data/processed/` + `models/` taken and verified (shasum -c).
-  **Stage 1 code written, awaiting Gate 1:** package `src/f1energy/`
+  **Gate 1 passed 2026-10-12** (old 02/03/06 re-run: 4/4 tables match `_baseline/`, after restoring
+  `ANT/15_tel.json` in the TracingInsights checkout - it had been moved out of it on
+  2026-08-31). **Stage 2 round 1 (`scripts/01_fetch_data.py` + `src/f1energy/fetch.py`)
+  written, awaiting its gate.** Stage 1 contents: package `src/f1energy/`
   (`config.py` = all paths, env vars `F1_TELEMETRY_DIR` / `F1_FASTF1_CACHE`;
   `track.py` = `track_encoding.py` moved, logic unchanged, translated to
   English), `pyproject.toml` (editable install: `pip install -e .`). Old
   `track_encoding.py` is in `_archive/`; every old script now imports
   `f1energy.track` / `f1energy.config` instead of hardcoded paths.
   Wherever this file says `track_encoding.py`, read `src/f1energy/track.py`.
+- **Decided 2026-10-12, to do AFTER the migration (own announced change,
+  own before/after check):** drop the 7 joined weather columns (`AirTemp`,
+  `Humidity`, `Pressure`, `Rainfall`, `TrackTemp`, `WindDirection`,
+  `WindSpeed`) from `master_laps_metadata.csv`, stop writing
+  `laps_weather_merged.csv`, and keep only a per-lap binary rain flag, to be
+  read together with `Compound`. Air density is no longer needed (Branch 5
+  wheel-power path dropped it). Checked: no script downstream of 02 reads
+  any weather column, so no model or label changes. Note for this race:
+  `Rainfall` is True in only 3 of 168 weather readings (rows 159/164/165,
+  at the very end of the session) and on 0 of 1040 laps after the backward
+  join, and no INTERMEDIATE/WET tyres were used (MEDIUM 507, HARD 468,
+  SOFT 65 laps) - so the rain flag will be all False for Miami; it only
+  carries information for other races.
 
 - **Repo cleanup, started 2026-10-11 (step 1 done).** Stale/superseded files
   and the whole ERS/SoC-reconstruction line (scripts 12-14,

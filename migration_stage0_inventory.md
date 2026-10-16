@@ -298,3 +298,11 @@ Outstanding before Stage 1: run the `_baseline/` snapshot command in §6
   artifacts. The multi-seed selection and stability-cutoff logic, which a
   single-seed refit doesn't exercise, is checked on the reduced run
   (n=4-6, seeds 0-2): old 10 vs. new `05 --sweep`, same inputs.
+
+## 9. Post-migration change queue (decided during the migration, applied after it)
+
+| Change | Why it waits | Decided |
+|---|---|---|
+| Fix `hmm_state` / `hmm_state_hmm` column (07) | changes a saved table | 2026-10-12 |
+| Convergence check: require `monitor_.iter < n_iter` | changes which seeds are valid | 2026-10-12 |
+| Drop the 7 weather columns + `laps_weather_merged.csv`; keep a per-lap binary rain flag (read with `Compound`) | changes two saved tables | 2026-10-12 |
