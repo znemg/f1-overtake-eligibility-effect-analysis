@@ -63,3 +63,6 @@ ACC_X_SMOOTH_WINDOW = 3           # centered rolling mean of acc_x, grid points;
                                   # point-to-point jitter, keeps braking/accel transitions
 RULE_FULL_THROTTLE_PCT = 99       # rule_state baseline label only. Step 04's pedal_regime uses 98
                                   # (its own threshold); the two are deliberately not unified.
+
+# Step 04 covariates (project choice, not regulation; override with --full-throttle-threshold).
+PEDAL_FULL_THROTTLE_PCT = 98.0    # throttle % at/above which a non-braking sample is full_throttle

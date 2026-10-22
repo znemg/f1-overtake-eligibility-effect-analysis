@@ -1,11 +1,16 @@
-"""Telemetry features: per-lap resampling onto a fixed distance grid and the engineered columns built on it.
+"""Telemetry features: per-lap resampling onto a fixed distance grid (step 03) and the observed covariates (step 04).
 
-TracingInsights telemetry is sampled at irregular time steps. Every lap is
-put on the same distance grid (0, step, 2*step, ... < lap's max distance)
-so laps and drivers can be compared point by point:
+Resampling. TracingInsights telemetry is sampled at irregular time steps.
+Every lap is put on the same distance grid (0, step, 2*step, ... < lap's
+max distance) so laps and drivers can be compared point by point:
 - continuous channels (speed, throttle, rpm, acc_x, acc_y) are linearly interpolated;
 - discrete channels (gear, brake, drs) take the last sample at or before
   the grid point, so no fractional gear or brake value is invented.
+
+Covariates. Everything here is observed or already known, not inferred:
+pedal_regime from brake/throttle, power zone from distance (track.py),
+tyre compound/age from the laps table. The HMMs take these as given and
+spend hidden states only where the data is genuinely ambiguous.
 """
 import json
 
@@ -98,3 +103,36 @@ def resample_laps(laps, telemetry_dir, grid_step_m, acc_x_smooth_window, rule_fu
     full = pd.concat(frames, ignore_index=True)
     full = full.sort_values(["Driver", "LapNumber", "distance"]).reset_index(drop=True)
     return full, skipped
+
+
+PEDAL_REGIMES = ["braking", "full_throttle", "partial_throttle", "coasting"]
+TYRE_COLUMNS = ["Compound", "TyreLife", "FreshTyre"]
+
+
+def pedal_regime(brake, throttle, full_throttle_pct):
+    """Pedal regime per sample, first match wins: 'braking' (brake == 1, whatever the throttle) > 'full_throttle' (throttle >= full_throttle_pct, %) > 'partial_throttle' (throttle > 0) > 'coasting'.
+
+    brake wins over throttle so a throttle blip while trail-braking still
+    counts as braking.
+    """
+    return np.select([brake == 1, throttle >= full_throttle_pct, throttle > 0],
+                     PEDAL_REGIMES[:3], default=PEDAL_REGIMES[3])
+
+
+def join_tyre_covariates(telemetry, master):
+    """Left-join Compound, TyreLife (laps) and FreshTyre from the laps table onto telemetry by (Driver, LapNumber); raise if the row count changes.
+
+    LapNumber is float64 in master_laps_metadata.csv and int64 in the
+    parquet. Both sides are cast to int64 first: pandas does not raise on a
+    float/int key mismatch, it can silently return an all-NaN join.
+    """
+    telemetry = telemetry.copy()
+    telemetry["LapNumber"] = telemetry["LapNumber"].astype("int64")
+    tyres = master[["Driver", "LapNumber"] + TYRE_COLUMNS].copy()
+    tyres["LapNumber"] = tyres["LapNumber"].astype("int64")
+    tyres = tyres.drop_duplicates(subset=["Driver", "LapNumber"])
+
+    joined = telemetry.merge(tyres, on=["Driver", "LapNumber"], how="left")
+    if len(joined) != len(telemetry):
+        raise ValueError("Row count changed after tyre join: duplicate (Driver, LapNumber) in the laps table")
+    return joined

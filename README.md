@@ -44,6 +44,45 @@ by track segment, stand in for "optimal.")
   Branch 1 segments, which behavioral state carries the largest Shapley
   weight in explaining a team's sector-time advantage?
 
+## Data setup
+
+The pipeline reads three kinds of input. Only the FastF1 part is downloaded
+by the pipeline itself (`scripts/01_fetch_data.py`); after step 01 every
+step runs offline.
+
+| Input | Where it comes from | How to get it |
+|---|---|---|
+| Per-lap telemetry (`{Driver}/{lap}_tel.json`, `corners.json`) | [TracingInsights/2026](https://github.com/TracingInsights/2026) | Clone it yourself (below) |
+| Laps + weather CSVs (`data/raw/2026-Miami Grand Prix-Race*.csv`) | TracingInsights [CSV export tool](https://tracinginsights.com/analysis/download-raw-data/) | Already in this repo |
+| Results, race control, track status, circuit info, car data, gap to car ahead | FastF1 API | `python scripts/01_fetch_data.py` |
+
+### TracingInsights telemetry
+
+Only the Miami race folder is needed, so use a sparse clone, pinned to the
+commit this project's results were built from:
+
+```bash
+# run from the folder that contains this repo, so the clone sits next to it
+git clone --filter=blob:none --sparse https://github.com/TracingInsights/2026.git
+cd 2026
+git sparse-checkout set "Miami Grand Prix/Race"
+git checkout d0766cbc90efe6fb5f44b3853e70c063e1d80e16   # 2026-06-28
+```
+
+By default the pipeline looks for `../2026/Miami Grand Prix/Race` (relative
+to this repo). If you cloned it somewhere else, point the pipeline at it:
+
+```bash
+export F1_TELEMETRY_DIR="/path/to/2026/Miami Grand Prix/Race"
+```
+
+The commit pin matters: TracingInsights can update files after a race, and
+a newer commit is not guaranteed to reproduce the same clean-lap telemetry
+(791 laps, 844,187 resampled rows).
+
+FastF1 caches its downloads in `~/Library/Caches/fastf1` by default; set
+`F1_FASTF1_CACHE` to use another folder.
+
 ## Status
 
 Branch 1a (state discovery) is fitted and validated; everything else is

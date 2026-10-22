@@ -891,11 +891,18 @@ f1/
   used and is left unchanged until it moves to `_archive/`. **Stage 2
   round 3 (`scripts/03_resample_telemetry.py` + `src/f1energy/features.py`,
   constants `GRID_STEP_M`/`ACC_X_SMOOTH_WINDOW`/`RULE_FULL_THROTTLE_PCT`
-  in `config.py`) written 2026-10-21, awaiting its gate** (equivalence
-  check on `resampled_telemetry.parquet`). It no longer writes
+  in `config.py`) gate passed 2026-10-22** (1/1 table matches
+  `_baseline/`; 791 laps, 0 skipped, 844,187 rows). **Stage 2 round 4
+  (`scripts/04_build_covariates.py` + `features.pedal_regime()`/
+  `join_tyre_covariates()`, constant `PEDAL_FULL_THROTTLE_PCT` in
+  `config.py`) written 2026-10-22, awaiting its gate** (equivalence check
+  on `behavior_covariates.parquet`). The TracingInsights data setup
+  (sparse clone pinned to commit `d0766cb`, `F1_TELEMETRY_DIR`) is now in
+  `README.md`; the local checkout's 4 modified NOR files were checked to
+  be formatting-only (parsed JSON identical to that commit). It no longer writes
   `reports/master_clean_lap_report.md` (content goes to notebook 01).
   `cleaning.sc_lap_window()` replaces the hardcoded `(6, 11)` (returns
-  (6, 11) on current data). Remaining after round 3: Stage 2 rounds 4–7 (scripts 04–07 + `features`/
+  (6, 11) on current data). Remaining after round 4: Stage 2 rounds 5–7 (scripts 05–07 + `features`/
   `hmm`/`eligibility`/`regulation.py`), Stage 3 notebooks 00–05, Stage 4
   `requirements.txt`/README/.gitignore/inventory. Changed 2026-10-16 at the user's decision:
   the gap to the car ahead now comes from FastF1's timing stream instead of
