@@ -83,8 +83,8 @@ hardware, not aerodynamics cleanly.
 
 **BRANCH 1 — Segment discovery: what the car is actually doing, corner by
 corner. (Hard dependency — nothing downstream gets built before this is
-validated. This is the current and only active analysis step — see
-Analysis Order below.)**
+validated. Branch 1a v2 is now complete enough to consume — see
+Analysis Order below for what is active.)**
 - *1a.* Can unsupervised segmentation recover a driving-state vocabulary
   without those states being predefined? **Superseded design as of
   2026-07-23 — see "Branch 1a v2" below.** The flat single-layer n=6 HMM
@@ -157,13 +157,24 @@ sector-time advantage at this Grand Prix? Use `track_encoding.py`'s 6 zones
 as the Shapley "players" (2⁶=64 coalitions, exact computation, no need for
 Kernel SHAP approximation).
 
-## Analysis order (updated 2026-10-11)
+## Analysis order (updated 2026-10-18)
 
 Branch 1a v2 is complete enough to consume (07 fast layer validated, 08 n=4
-adopted). Active step: v1 wrap-up regression per `prompt_regression_wrapup.md`
-(scripts 15/16). After it is reported, v1 is frozen (tag `v1-final`) and new
-work moves to the separate `f1_v2` optimization project. Branches 2-5 beyond
-the regression are not being pursued in v1.
+adopted). Order of work, decided by the user (reverses the 2026-10-11 plan,
+which put the regression before the GitHub clean-up):
+
+1. **Active now: code clean-up / GitHub-ready standardization**, carried out
+   as the staged migration in `migration_plan.md` (see Current state for the
+   last passed gate). Hard rule: no result may change.
+2. **Then the v1 wrap-up logistic regression** (plan A0–A6: does Overtake
+   eligibility predict deploy use on the following lap). Not started; the
+   `prompt_regression_wrapup.md` referenced by the 2026-10-11 version of
+   this section is not in the repo, and no regression script exists yet.
+   It will be built on the migrated pipeline, so its script numbering
+   follows the new 01–07 scheme.
+3. **Then freeze v1** (tag `v1-final`); new work moves to the separate
+   `f1_v2` optimization project. Branches 2–5 beyond the regression are not
+   being pursued in v1.
 
 
 ## Layer 0 — Track & regulation encoding (`track_encoding.py`)
@@ -420,13 +431,24 @@ considered for fixing afterwards, each as its own announced change.
   `session.get_circuit_info()`, `session.event`. Treat as a cross-check /
   supplementary source, not a telemetry replacement — the JSON telemetry
   above already has channel-level data.
-- **OpenF1 API** (`openf1.org`) — `/v1/overtakes` endpoint, still not yet
-  used — the same-lap/following-lap question itself is now resolved
-  (following-lap, confirmed 2026-07-23, see Layer 0), but this endpoint (or
-  an equivalent gap/timing feed) is now needed for a *new* reason: computing
-  the per-lap Overtake-eligibility flag (gap-to-car-ahead <1s at the
-  detection point, previous lap) that Branch 4 and Branch 1a v2's Boost/
-  Overtake-boost split both depend on.
+- **FastF1 timing stream (since 2026-10-16) — source of the gap to the car
+  ahead** for the per-lap Overtake-eligibility flag (gap <1s at the
+  detection point, previous lap). `fastf1.api.timing_data()` →
+  `stream_data["IntervalToPositionAhead"]`: ~25 updates per lap per driver
+  (median 3.8s apart), raw text values (`"+0.523"` = gap in s; `"LAP n"` =
+  race leader, no car ahead; `"1L"`/`"2L"`/... = lapped), timestamped in
+  session time — the same clock as car data `SessionTime` and the laps
+  table's `LapStartTime`, so no UTC conversion is needed. `fastf1.api`
+  warns it may become private in a future release, so FastF1 must stay
+  pinned (built and checked on 3.8.3). Downloaded by `scripts/01_fetch_data.py`
+  to `data/raw/fastf1_interval_stream.parquet`.
+- **OpenF1 API** (`openf1.org`) — **no longer used as of 2026-10-16.** Its
+  `/v1/intervals` stream (same official timing feed, ~4s cadence) supplied
+  the gap to the car ahead in old `09_fetch_overtake_eligibility.py`; it was
+  replaced by the FastF1 timing stream above so FastF1 is the only API the
+  pipeline downloads from. Old 09 still calls OpenF1 live and is kept only
+  as the reference for the one-off OpenF1-vs-FastF1 eligibility comparison
+  in migration Stage 2. `/v1/overtakes` was never used.
 - **Jolpica-F1 API** (`jolpi.ca`) — grid positions, DNF/retirement reasons,
   not yet used.
 - **TracingInsights-Archive** — 2018–2025 historical data, same schema,
@@ -854,7 +876,34 @@ f1/
   **Gate 1 passed 2026-10-12** (old 02/03/06 re-run: 4/4 tables match `_baseline/`, after restoring
   `ANT/15_tel.json` in the TracingInsights checkout - it had been moved out of it on
   2026-08-31). **Stage 2 round 1 (`scripts/01_fetch_data.py` + `src/f1energy/fetch.py`)
-  written, awaiting its gate.** Stage 1 contents: package `src/f1energy/`
+  gate passed 2026-10-18** (FastF1 version run 2026-10-18: car data
+  385,514 samples / 1040 laps with `SessionTime`, positions 1040 rows,
+  interval stream 26,038 records / 22 drivers, matching the inventory §10
+  dry run; the 5 FastF1 CSV/JSON files unchanged in size).
+  `data/raw/openf1_intervals.parquet` is a leftover of the OpenF1 version,
+  to be moved to `_archive/`. The OpenF1 reference for the later source
+  comparison is saved (`_rerun/overtake_eligibility_old09.parquet`,
+  2026-10-16). **Stage 2 round 2 (`scripts/02_build_clean_laps.py` +
+  `src/f1energy/cleaning.py`, constants `LAPS_CSV`/`WEATHER_CSV`/
+  tolerances/`INCIDENT_DRIVERS` in `config.py`) gate passed 2026-10-21**
+  (2/2 tables match `_baseline/`: `laps_weather_merged.csv` +
+  `master_laps_metadata.csv`). Old `02_build_master_laps.py` is no longer
+  used and is left unchanged until it moves to `_archive/`. **Stage 2
+  round 3 (`scripts/03_resample_telemetry.py` + `src/f1energy/features.py`,
+  constants `GRID_STEP_M`/`ACC_X_SMOOTH_WINDOW`/`RULE_FULL_THROTTLE_PCT`
+  in `config.py`) written 2026-10-21, awaiting its gate** (equivalence
+  check on `resampled_telemetry.parquet`). It no longer writes
+  `reports/master_clean_lap_report.md` (content goes to notebook 01).
+  `cleaning.sc_lap_window()` replaces the hardcoded `(6, 11)` (returns
+  (6, 11) on current data). Remaining after round 3: Stage 2 rounds 4–7 (scripts 04–07 + `features`/
+  `hmm`/`eligibility`/`regulation.py`), Stage 3 notebooks 00–05, Stage 4
+  `requirements.txt`/README/.gitignore/inventory. Changed 2026-10-16 at the user's decision:
+  the gap to the car ahead now comes from FastF1's timing stream instead of
+  OpenF1 (see Data sources), and car data is stored with `SessionTime`
+  instead of UTC `Date`. This deliberately breaks equivalence for
+  `overtake_eligibility.parquet`: the eligibility round becomes a
+  documented source comparison (old 09 on OpenF1 vs. new 07 on FastF1,
+  same laps), not an equivalence check. Stage 1 contents: package `src/f1energy/`
   (`config.py` = all paths, env vars `F1_TELEMETRY_DIR` / `F1_FASTF1_CACHE`;
   `track.py` = `track_encoding.py` moved, logic unchanged, translated to
   English), `pyproject.toml` (editable install: `pip install -e .`). Old
@@ -895,16 +944,19 @@ f1/
   `FILE_INDEX.md` (project root) documents every file's producer and use,
   but predates this move: paths under `_archive/` there are the old
   locations.
-- **Next steps, in order:** (1) finish tidying what remains (decide whether
-  to trim the sweep candidates `energy_ladder_hmm_n{3,5,6,7,8}` and
-  `fullthrottle_hmm_sweep_n*`, and the Reading A/B open item is moot while
-  ERS is archived); (2) **run the logistic regression locally** (user runs
-  it); (3) only then do the GitHub-standardization pass, deliberately
-  deferred until after (2): `requirements.txt`, replace hardcoded
-  `/Users/zhangyimeng/...` paths with a config/`Path(__file__)`-based root,
-  rewrite `README.md` to follow the pipeline order, confirm
-  TracingInsights data may be published, decide what of `CLAUDE.md` goes
-  public.
+- **Next steps, in order (updated 2026-10-18 — the GitHub-standardization
+  pass now comes before the regression, not after):** (1) finish the
+  migration (`migration_plan.md`, from Stage 2 round 1's gate onward).
+  Hardcoded `/Users/zhangyimeng/...` paths are already replaced by
+  `config.py` (Stage 1); `requirements.txt` and the pipeline-order
+  `README.md` are Stage 4. Still to decide along the way: whether to trim
+  the sweep candidates `energy_ladder_hmm_n{3,5,6,7,8}` and
+  `fullthrottle_hmm_sweep_n*` (the Reading A/B open item is moot while ERS
+  is archived). (2) Apply the post-migration change queue (inventory §9),
+  each as its own announced change. (3) **Run the logistic regression
+  locally** (user runs it), then freeze v1. Left to the user, outside the
+  migration: confirm TracingInsights data may be published, decide what of
+  `CLAUDE.md` goes public.
 
 - **SoC-reconstruction pipeline (`scripts/12_soc_reconstruction.py`):
   CdA sweep removed 2026-08-28, per explicit instruction.** The 20-cell
@@ -1153,6 +1205,6 @@ f1/
   item, still not run: validate against real telemetry (distance-column
   alignment, 156m start/finish offset reconciliation, 350/250kW zone
   hypothesis).
-- Analysis order per the section above: only Branch 1a is active. ROOT, 1b,
-  and Branches 2–5 remain blocked until Branch 1a v2 produces validated
-  states.
+- Analysis order per the section above (2026-10-18): code migration first,
+  then the v1 regression, then freeze. ROOT, 1b, and Branches 2–5 beyond
+  the regression are not being pursued in v1.

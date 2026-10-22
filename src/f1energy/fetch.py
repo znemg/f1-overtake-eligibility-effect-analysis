@@ -1,16 +1,26 @@
-"""All network access: FastF1 session tables and the OpenF1 interval stream. Only scripts/01_fetch_data.py calls this module."""
-import json
+"""All network access: FastF1 session tables, lap timing and the gap-to-car-ahead stream. Only scripts/01_fetch_data.py calls this module.
+
+Everything comes from FastF1 (the official F1 live-timing feed, cached
+locally). OpenF1 was used for the gap to the car ahead until 2026-10-16;
+FastF1's own timing stream carries the same field (`IntervalToPositionAhead`,
+about one update every 3.6-3.8 s per driver), so it was dropped. See
+CLAUDE.md "Data sources".
+"""
+import warnings
 
 import fastf1
 import pandas as pd
-import requests
 
-from f1energy.config import (
-    FASTF1_CACHE_DIR, FASTF1_EVENT, FASTF1_SESSION, OPENF1_CIRCUIT, OPENF1_COUNTRY,
-    OPENF1_SESSION_NAME, SEASON,
-)
+from f1energy.config import FASTF1_CACHE_DIR, FASTF1_EVENT, FASTF1_SESSION, SEASON
 
-OPENF1_BASE = "https://api.openf1.org/v1"
+# fastf1.api warns on import that it "will be considered private in future
+# releases". It is the only place the raw timing stream is exposed, so the
+# FastF1 version must be pinned (requirements.txt, migration Stage 4; built
+# and checked against fastf1 3.8.3) so it can't change underneath the
+# pipeline. The warning is silenced for this import only.
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    from fastf1 import api as fastf1_api
 
 
 def load_session():
@@ -38,12 +48,15 @@ def event_dict(session):
 
 
 def lap_car_data(session):
-    """Per-lap car telemetry timing: Driver, LapNumber, Date (UTC, naive), Distance (m from that lap's start).
+    """Per-lap car telemetry timing: Driver, LapNumber, SessionTime (timedelta from session start), Distance (m from that lap's start).
 
     One block of rows per lap with telemetry, in FastF1's sample order.
     Distance comes from FastF1's add_distance() (integrated speed within
-    the lap). Laps with no LapNumber, no car data, or a car-data error are
-    left out; the consumer decides what a missing lap means.
+    the lap). SessionTime is on the same clock as the interval stream and
+    the laps table's LapStartTime, so crossing times and gaps can be matched
+    without any timezone conversion. Laps with no LapNumber, no car data, or
+    a car-data error are left out; the consumer decides what a missing lap
+    means.
     """
     blocks = []
     for _, lap in session.laps.iterlaps():
@@ -58,7 +71,7 @@ def lap_car_data(session):
         blocks.append(pd.DataFrame({
             "Driver": lap["Driver"],
             "LapNumber": int(lap["LapNumber"]),
-            "Date": car_data["Date"].values,
+            "SessionTime": car_data["SessionTime"].values,
             "Distance": car_data["Distance"].values,
         }))
     return pd.concat(blocks, ignore_index=True)
@@ -69,38 +82,18 @@ def lap_positions(session):
     return session.laps[["Driver", "LapNumber", "Position"]].reset_index(drop=True)
 
 
-def openf1_session_key():
-    """OpenF1 session_key of the analysed race; asserts exactly one match so a wrong race can't be pulled silently."""
-    resp = requests.get(f"{OPENF1_BASE}/sessions", params={
-        "country_name": OPENF1_COUNTRY, "year": SEASON, "session_type": "Race",
-    })
-    resp.raise_for_status()
-    matches = [
-        s for s in resp.json()
-        if s.get("circuit_short_name") == OPENF1_CIRCUIT and s.get("session_name") == OPENF1_SESSION_NAME
-    ]
-    assert len(matches) == 1, (
-        f"Expected exactly 1 {OPENF1_CIRCUIT} {SEASON} {OPENF1_SESSION_NAME} session, "
-        f"found {len(matches)}: {matches}"
-    )
-    return matches[0]["session_key"]
+def interval_stream(session):
+    """Gap-to-car-ahead stream: SessionTime (timedelta from session start), DriverNumber (car number, str), IntervalToPositionAhead (raw text).
 
-
-def openf1_intervals(session_key):
-    """Full OpenF1 interval stream: driver_number, date (UTC), interval_json (gap to car ahead in s, as raw JSON text).
-
-    `interval` is stored as its raw JSON text (e.g. `0.523`, `"+1 LAP"`,
-    `null`) because OpenF1 mixes numbers, the string "+1 LAP" and nulls in
-    one field; json.loads() restores the exact original value, so the
-    matching code downstream sees the same inputs as a live fetch. Rows keep
-    OpenF1's order. `date` is parsed with format='ISO8601' because some
-    timestamps omit fractional seconds.
+    IntervalToPositionAhead is kept exactly as the timing feed sends it:
+    a gap in seconds such as "+0.523"; "LAP n" for the race leader (no car
+    ahead); "1L", "2L", ... for a driver lapped by the car ahead; missing
+    for a few records. Parsing it into seconds belongs to the eligibility
+    step, not here. Rows keep the feed's order.
     """
-    resp = requests.get(f"{OPENF1_BASE}/intervals", params={"session_key": session_key})
-    resp.raise_for_status()
-    raw = pd.DataFrame(resp.json())
+    _, stream, *_ = fastf1_api.timing_data(session.api_path)
     return pd.DataFrame({
-        "driver_number": raw["driver_number"],
-        "date": pd.to_datetime(raw["date"], utc=True, format="ISO8601"),
-        "interval_json": [json.dumps(v) for v in raw["interval"]],
+        "SessionTime": stream["Time"],
+        "DriverNumber": stream["Driver"].astype(str),
+        "IntervalToPositionAhead": stream["IntervalToPositionAhead"].astype("string"),
     })

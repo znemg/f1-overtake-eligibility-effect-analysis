@@ -29,9 +29,37 @@ FASTF1_CACHE_DIR = Path(os.environ.get(
 SEASON = 2026
 FASTF1_EVENT = "Miami"
 FASTF1_SESSION = "R"
-# OpenF1 identifies the same session by country + circuit short name +
-# session_name ("Race" also separates it from the Sprint, which OpenF1 also
-# labels session_type "Race").
-OPENF1_COUNTRY = "United States"
-OPENF1_CIRCUIT = "Miami"
-OPENF1_SESSION_NAME = "Race"
+
+# TracingInsights CSV exports (tracinginsights.com/analysis/download-raw-data/),
+# FastF1 Session.laps / Session.weather_data schema. Downloaded by hand, not by step 01.
+LAPS_CSV = DATA_RAW_DIR / "2026-Miami Grand Prix-Race.csv"
+WEATHER_CSV = DATA_RAW_DIR / "2026-Miami Grand Prix-Race-weather.csv"
+
+# Step 02 checks and joins (project choices, not regulation).
+SECTOR_SUM_TOLERANCE_S = 0.05     # Sector1+2+3Time vs laptime_sum_sectortimes
+WEATHER_JOIN_TOLERANCE_S = 90     # backward join: latest reading at most 90 s before LapStartTime
+
+# Laps removed as incident laps: each driver's own final (uncompleted) lap.
+# Source: race_control_messages.csv (Turn 17 collision, GAS + LAW, stewards
+# messages 17:17:00-17:19:45). The RCM 'Lap' column (8-9) is the race
+# leader's lap, not the drivers' own lap counts.
+INCIDENT_DRIVERS = {
+    "GAS": "Turn 17 collision (RCM: car 10 GAS noted causing a collision, "
+           "stewards investigation 17:17:00-17:19:45; GAS's own final lap "
+           "never completed, matching this window). Note: RCM 'Lap' column "
+           "(8-9) is the race leader's lap, not GAS's own lap count (GAS had "
+           "already retired after his own lap 5).",
+    "LAW": "Turn 17 collision (RCM: cars 30 LAW + 10 GAS causing a "
+           "collision, stewards update 17:19:18; LAW's own final lap never "
+           "completed, matching this window). Note: RCM 'Lap' column (8-9) "
+           "is the race leader's lap, not LAW's own lap count (LAW had "
+           "already retired after his own lap 6).",
+}
+
+# Step 03 resampling (project choices, not regulation).
+GRID_STEP_M = 5.0                 # distance grid spacing, m (~1067 points per lap)
+ACC_X_SMOOTH_WINDOW = 3           # centered rolling mean of acc_x, grid points; checked on a sample lap
+                                  # (plot in _archive/diagnostics/resample_qc_sample_lap.png): removes
+                                  # point-to-point jitter, keeps braking/accel transitions
+RULE_FULL_THROTTLE_PCT = 99       # rule_state baseline label only. Step 04's pedal_regime uses 98
+                                  # (its own threshold); the two are deliberately not unified.

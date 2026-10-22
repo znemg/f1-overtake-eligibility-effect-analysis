@@ -1,12 +1,20 @@
 """Step 01: download every external input into data/raw/. Every later step runs offline.
 
-FastF1 (through its cache):
+All from FastF1 (through its cache):
   session_results.csv, race_control_messages.csv, track_status.csv,
   circuit_info_fastf1.json, event_info.json
-  fastf1_lap_car_data.parquet   Driver, LapNumber, Date (UTC), Distance (m), every lap
-  fastf1_lap_positions.parquet  Driver, LapNumber, Position
-OpenF1:
-  openf1_intervals.parquet      driver_number, date (UTC), interval_json (gap to car ahead, s)
+  fastf1_lap_car_data.parquet      Driver, LapNumber, SessionTime, Distance (m), every lap
+  fastf1_lap_positions.parquet     Driver, LapNumber, Position
+  fastf1_interval_stream.parquet   SessionTime, DriverNumber, IntervalToPositionAhead (raw text)
+
+The last three feed the Overtake-eligibility step: car data says when each
+driver crossed the detection point, the interval stream gives the gap to
+the car ahead at that moment (same session clock), and positions identify
+the race leader, who has no car ahead.
+
+History: until 2026-10-16 the gap came from OpenF1's /v1/intervals
+(old scripts/09_fetch_overtake_eligibility.py). It now comes from FastF1's
+own timing stream, so FastF1 is the only API this project downloads from.
 
 The TracingInsights laps/weather CSVs and per-lap telemetry JSON are not
 downloaded here: they come from the TracingInsights export tool and repo
@@ -33,10 +41,8 @@ car_data = fetch.lap_car_data(session)
 car_data.to_parquet(DATA_RAW_DIR / "fastf1_lap_car_data.parquet", index=False)
 positions = fetch.lap_positions(session)
 positions.to_parquet(DATA_RAW_DIR / "fastf1_lap_positions.parquet", index=False)
-
-session_key = fetch.openf1_session_key()
-intervals = fetch.openf1_intervals(session_key)
-intervals.to_parquet(DATA_RAW_DIR / "openf1_intervals.parquet", index=False)
+intervals = fetch.interval_stream(session)
+intervals.to_parquet(DATA_RAW_DIR / "fastf1_interval_stream.parquet", index=False)
 
 n_laps = car_data.groupby(["Driver", "LapNumber"]).ngroups
 print(f"FastF1 {session.event['EventName']} {session.name}: "
@@ -45,6 +51,6 @@ print(f"FastF1 {session.event['EventName']} {session.name}: "
 print(f"Lap car data: {len(car_data)} samples over {n_laps} laps "
       f"(session has {session.laps['LapNumber'].notna().sum()} numbered laps)")
 print(f"Lap positions: {len(positions)} rows, {positions['Position'].isna().sum()} without a position")
-print(f"OpenF1 session_key={session_key}: {len(intervals)} interval records, "
-      f"{intervals['driver_number'].nunique()} drivers")
+print(f"Interval stream: {len(intervals)} records, {intervals['DriverNumber'].nunique()} drivers, "
+      f"{intervals['IntervalToPositionAhead'].isna().sum()} without a value")
 print(f"Written to {DATA_RAW_DIR}")

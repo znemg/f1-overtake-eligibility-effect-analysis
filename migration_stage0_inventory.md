@@ -306,3 +306,28 @@ Outstanding before Stage 1: run the `_baseline/` snapshot command in §6
 | Fix `hmm_state` / `hmm_state_hmm` column (07) | changes a saved table | 2026-10-12 |
 | Convergence check: require `monitor_.iter < n_iter` | changes which seeds are valid | 2026-10-12 |
 | Drop the 7 weather columns + `laps_weather_merged.csv`; keep a per-lap binary rain flag (read with `Compound`) | changes two saved tables | 2026-10-12 |
+
+## 10. Change of plan: gap source switched to FastF1 (user, 2026-10-16)
+
+Supersedes Gate 0 decision 4 and the OpenF1 part of decision 3.
+
+- `01_fetch_data.py` no longer calls OpenF1. It saves
+  `fastf1_interval_stream.parquet` (`SessionTime`, `DriverNumber`,
+  `IntervalToPositionAhead` as raw text) from `fastf1.api.timing_data()`,
+  and `fastf1_lap_car_data.parquet` now carries `SessionTime` instead of
+  `Date`, so crossing times and gaps share one clock.
+- Checked before switching (read-only, from the local cache, offline): the
+  car data `SessionTime` falls inside each lap's `LapStartTime`-`Time`
+  window; non-leaders get ~25 interval updates per lap (~3.6 s apart);
+  non-numeric values are `"LAP n"` (leader) and `"1L"`/`"2L"`/`"48L"`
+  (lapped). Dry run of the new fetch functions: positions 1040 rows,
+  interval stream 26,038 rows, car data 385,514 samples over all 1040 laps,
+  parquet round-trip exact.
+- **Consequence for the eligibility round:** `overtake_eligibility.parquet`
+  is expected to differ from `_baseline/`. That round is a source
+  comparison, not an equivalence check: new 07 (FastF1 gaps) vs. old 09
+  (OpenF1, live re-run, saved to `_rerun/`) on the same laps — report how
+  many laps change eligibility and whether they sit near the 1.0 s
+  threshold. The rest of the eligibility logic (crossing-time
+  interpolation, fallback formula, bracket interpolation, leader
+  short-circuit) is carried over unchanged, now on session time.
