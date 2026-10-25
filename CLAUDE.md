@@ -157,7 +157,42 @@ sector-time advantage at this Grand Prix? Use `track_encoding.py`'s 6 zones
 as the Shapley "players" (2⁶=64 coalitions, exact computation, no need for
 Kernel SHAP approximation).
 
-## Analysis order (updated 2026-10-18)
+## Analysis order (updated 2026-10-24: HMM layers shelved, see first block)
+
+**2026-10-24 decision — both HMM layers are shelved** (write-up:
+`Phase 1 HMM results and decision to shelve.md`). The fast layer (script 05)
+and slow layer (old 08) no longer feed downstream analysis: the project no
+longer decomposes battery charge/discharge, the physically interpretable
+states (Superclip, acceleration climb) are readable with simple speed/acc_x
+rules, and `Boost_or_Overtake` has insufficient evidence (state 0's low
+self-transition may just be truncation by the braking point; its
+high-speed/flat-acceleration signature is consistent with slipstream; the
+two checks that would confirm this — distance to braking point, gap to the
+car ahead — were not run). Consequences:
+- **Migration round 6 (`06_fit_slow_layer.py`, old 08) is cancelled** — not
+  written. Script 05 stays as passed (Stage 2 round 5), pending the
+  decision to archive it or keep it as a reference. The migration's old 07
+  eligibility script is round 7 and is still active (renumbered below
+  only if 06 is removed from the plan).
+- **The original v1 regression design is dead.** Its response variables
+  `deploy_used` / `deploy_frac` (defined in `prompt_regression_wrapup.md`,
+  not in the repo) came from the fast layer and were never built. Open:
+  end-of-straight speed with the gap to the car ahead controlled, or close
+  v1 descriptively. Any Overtake analysis must control the gap to the car
+  ahead (eligibility = within 1 s of the car ahead, so slipstream is
+  confounded with eligibility).
+- **Open items:** simple speed/acc_x analysis of Superclip and deployment
+  (method to be discussed); whether 05/06 and notebooks 03/04 are
+  archived or kept as reference; the fast-layer state count (migration notes
+  say n=3, older notes say 4 physical states — n=3 was a design decision in
+  old 07, not a BIC-adopted one).
+- Kept: data cleaning and the 791 clean laps (scripts 01–04), the
+  full-throttle/straight_mode population logic, the Overtake eligibility
+  table, and the physical framing climb → high-speed decay → Superclip.
+
+Older text below (2026-10-18) still describes the order before this
+decision; items referring to the HMM or to the regression's HMM-derived
+variables are superseded by the block above.
 
 Branch 1a v2 is complete enough to consume (07 fast layer validated, 08 n=4
 adopted). Order of work, decided by the user (reverses the 2026-10-11 plan,
@@ -895,15 +930,41 @@ f1/
   `_baseline/`; 791 laps, 0 skipped, 844,187 rows). **Stage 2 round 4
   (`scripts/04_build_covariates.py` + `features.pedal_regime()`/
   `join_tyre_covariates()`, constant `PEDAL_FULL_THROTTLE_PCT` in
-  `config.py`) written 2026-10-22, awaiting its gate** (equivalence check
-  on `behavior_covariates.parquet`). The TracingInsights data setup
+  `config.py`) gate passed 2026-10-23** (1/1 table matches `_baseline/`:
+  `behavior_covariates.parquet`). The TracingInsights data setup
   (sparse clone pinned to commit `d0766cb`, `F1_TELEMETRY_DIR`) is now in
   `README.md`; the local checkout's 4 modified NOR files were checked to
   be formatting-only (parsed JSON identical to that commit). It no longer writes
   `reports/master_clean_lap_report.md` (content goes to notebook 01).
   `cleaning.sc_lap_window()` replaces the hardcoded `(6, 11)` (returns
-  (6, 11) on current data). Remaining after round 4: Stage 2 rounds 5–7 (scripts 05–07 + `features`/
-  `hmm`/`eligibility`/`regulation.py`), Stage 3 notebooks 00–05, Stage 4
+  (6, 11) on current data). **Stage 2 round 5
+  (`scripts/05_fit_fast_layer.py` + `src/f1energy/hmm.py`, fast-layer
+  constants in `config.py`) gate passed 2026-10-24**:
+  `fullthrottle_labeled.parquet` identical to `_baseline/` (517,866 rows x
+  30 cols), label map and Viterbi decoding identical on all 379,990 HMM
+  samples. Fitted model parameters drift at the 1e-6 level (`covars_` max
+  abs 3.9e-6, `means_` 7e-7), and total log-likelihood differs by 6.3e-5
+  (about 1e-10 relative) vs. the plan's absolute 1e-6; source not
+  identified (library-version/BLAS noise or EM stopping at tol 1e-3, not
+  verified). Accepted as explained, 2026-10-24
+  (`scripts/_check_hmm_ll.py` is the ll comparison; `--sweep`, which
+  replaces old 10, is not part of the gate and was not run).
+  `scripts/_check_hmm_equivalence.py` now compares parameters at rtol =
+  atol = 1e-5. **2026-10-24: the HMM layers are shelved (see Analysis
+  order), so round 6 (slow layer, old 08) is cancelled; next is the
+  eligibility round (old 09).** **Round 7
+  (`scripts/07_overtake_eligibility.py` + `src/f1energy/eligibility.py`,
+  constants in `config.py`, `scripts/_compare_eligibility_sources.py`)
+  written 2026-10-24, awaiting its gate** (source comparison against
+  `_rerun/overtake_eligibility_old09.parquet`, not an equivalence check).
+  **HMM files moved to `_archive/` (2026-10-24, same folder structure):**
+  scripts 04/05(old)/07/08/10, new `05_fit_fast_layer.py`,
+  `_check_hmm_*.py`, `src/f1energy/hmm.py`, all HMM models, and the HMM
+  outputs (`fullthrottle_labeled`, `energy_ladder_sector_obs`,
+  `branch1a_state_labeled_telemetry`, hmm diagnostics/report); `_baseline/`
+  untouched. The fast-layer constants in `config.py` are still there.
+  Remaining after it: `regulation.py`, Stage 3 notebooks without the HMM
+  ones, Stage 4
   `requirements.txt`/README/.gitignore/inventory. Changed 2026-10-16 at the user's decision:
   the gap to the car ahead now comes from FastF1's timing stream instead of
   OpenF1 (see Data sources), and car data is stored with `SessionTime`
