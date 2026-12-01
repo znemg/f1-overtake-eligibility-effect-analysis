@@ -1,48 +1,64 @@
-# 2026 Miami GP — Decision Analytics
+# 2026 Miami GP — Overtake Mode and straight-line speed
 
-Single-race performance attribution: how strategic decisions, driver
-behavior, vehicle characteristics, and race conditions interact to produce
-outcomes. **Not** race prediction. Focuses on car/engineering behavior more
-than driver-vs-driver comparison.
+Single-race analysis of the 2026 Miami Grand Prix: **are drivers who are
+eligible for Overtake Mode faster on the straights?** This is performance
+attribution, not race prediction.
 
-## Root question
+In 2026, a driver within 1 s of the car ahead at the detection point may use
+Overtake Mode for the whole of the next lap. Those drivers also get
+slipstream, so a raw comparison mixes the two. Slipstream fades gradually with
+the gap while eligibility switches off at 1 s, so the analysis compares laps
+just under and just over the threshold and estimates the jump (a
+regression-discontinuity design with a mixed model, driver random intercept).
 
-**The energy allocation curve across the lap.** Across different corner and
-straight terrain, does a driver's actual harvest/deploy allocation track the
-theoretical marginal-utility curve implied by the 350kW rate cap and 9MJ
-per-lap harvest limit — and where does the gap between actual and optimal
-allocation show up?
+## Results
 
-(No public data gives a true physical optimum, so the project substitutes an
-**empirical frontier**: the best-performing laps within this race, grouped
-by track segment, stand in for "optimal.")
+Jump in top speed (km/h) at the threshold, narrow window (gap 0.5-1.5 s,
+147 laps):
 
-## Branches
+| Straight | Jump (95% CI) | Raw eligible minus not, all laps | Reading |
+|---|---|---|---|
+| Back straight (T8-T11) | **+4.6 (1.4, 7.8)** | +11.5 | evidence of a gain, plausibly 3-5 km/h |
+| Top straight (T16-T17) | -0.7 (-4.3, 2.9) | +8.4 | faster in raw data, effect not established |
+| Start straight (line-T1, exploratory) | -0.8 (-4.3, 2.7) | +3.6 | no jump, as expected below ~290 km/h |
 
-- **Branch 1 — Segment discovery.** *(Hard dependency — nothing else starts
-  until this is validated. Currently the only active branch.)* Can
-  unsupervised segmentation (HMM) over speed/throttle/brake/gear recover a
-  driving-state vocabulary — pure acceleration, friction braking,
-  lift-and-coast, engine-brake harvest, super-clipping — without those
-  states being predefined? Does the mix of states vary systematically by
-  terrain type in a way consistent with known harvest strategy?
+- Raw comparisons overstate the effect.
+- The back-straight size depends on the window (+2.8 to +8.9 km/h).
+- Straight names are this project's own labels, not official F1 terms.
 
-- **Branch 2 — Corner-exit deployment intensity.** Does MGU-K deployment on
-  corner exit scale with the length of the straight ahead?
+**Limits.** One race and few laps near the threshold. Eligibility is
+reconstructed from timing data at a guessed detection point, not an official
+record. The estimate is the effect of being *eligible*, not of using Overtake,
+and cannot separate Overtake from Boost. It says nothing about lap time or
+overtaking. Full discussion: section 6 of
+[`notebooks/06_v1_regression.ipynb`](notebooks/06_v1_regression.ipynb).
 
-- **Branch 3 — Harvest doctrine within an engine family.** Holding
-  power-unit hardware constant (Mercedes-engine teams as the primary group,
-  Ferrari-engine teams as a cross-check), do teams show distinct,
-  data-determined harvest doctrines, and do those doctrines relate to
-  results?
+**Not done:** residual diagnostics, detection-point sensitivity, lap-time
+analysis.
 
-- **Branch 4 — Overtake Mode as a deployment decision under attack.** Does
-  deployment behavior in DRS-range attacking segments differ from a free-air
-  straight of equal length, and does that predict overtake success?
+An earlier hidden-Markov-model approach to labelling driving states was
+shelved; see `Phase 1 HMM results and decision to shelve.md`.
 
-- **Branch 5 — Phase attribution to competitive advantage.** Using the
-  Branch 1 segments, which behavioral state carries the largest Shapley
-  weight in explaining a team's sector-time advantage?
+## Reproducing
+
+Built with Python 3.13.
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e .
+pip install pandas==2.3.3 numpy==2.5.1 pyarrow==25.0.0 fastf1==3.8.3 \
+    scipy==1.18.0 statsmodels==0.14.6 matplotlib==3.11.0 jupyter
+
+python scripts/01_fetch_data.py            # needs network
+python scripts/02_build_clean_laps.py
+python scripts/03_resample_telemetry.py
+python scripts/07_overtake_eligibility.py
+jupyter notebook notebooks/06_v1_regression.ipynb
+```
+
+Set up the data below first. `scripts/04_build_covariates.py` is not needed by
+the regression notebook. `fastf1` is pinned because the gap data comes from an
+interface it may change.
 
 ## Data setup
 
@@ -83,10 +99,7 @@ a newer commit is not guaranteed to reproduce the same clean-lap telemetry
 FastF1 caches its downloads in `~/Library/Caches/fastf1` by default; set
 `F1_FASTF1_CACHE` to use another folder.
 
-## Status
+## Project notes
 
-Branch 1a (state discovery) is fitted and validated; everything else is
-blocked on it per the analysis order. See `CLAUDE.md` for full project
-context, data sources, established facts, file inventory, and current
-open issues — that file is the authoritative, continuously-updated source
-of truth for this project, not this README.
+`CLAUDE.md` holds the working record: data facts, decisions, results and open
+issues. Some of its older sections describe plans that were later dropped.

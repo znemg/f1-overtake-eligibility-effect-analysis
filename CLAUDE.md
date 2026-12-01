@@ -157,6 +157,74 @@ sector-time advantage at this Grand Prix? Use `track_encoding.py`'s 6 zones
 as the Shapley "players" (2⁶=64 coalitions, exact computation, no need for
 Kernel SHAP approximation).
 
+## v1 regression results (recorded 2026-11-30)
+
+Notebook: `notebooks/06_v1_regression.ipynb`. **Supersedes every statement
+below that the regression is not started**, and the old HMM-based
+`deploy_used` design. Pre-specified 2026-11-19: MixedLM (driver random
+intercept), jump at the 1 s eligibility threshold, controls = margin (slope
+per side), Compound, TyreLife, LapNumber. 648 outcome laps (131 eligible);
+narrow window |margin| < 0.5 s: 147 laps (90 eligible); wide window margin
+-1 to 3 s: 343 laps (131 eligible). All three data checks pass.
+
+**Jump in Vmax, km/h (95% CI)**
+
+| Straight | Narrow | Wide | Wide + quadratic |
+|---|---|---|---|
+| back_straight (T8-T11) | +4.6 (1.4, 7.8) | +8.9 (7.0, 10.9) | +5.3 (2.3, 8.4) |
+| top_straight (T16-T17) | -0.7 (-4.3, 2.9) | +4.6 (2.0, 7.2) | +0.9 (-3.1, 4.9) |
+| start_straight (0-369 m, exploratory) | -0.8 (-4.3, 2.7) | -2.3 (-4.8, 0.1) | -1.2 (-5.1, 2.6) |
+
+**Secondary, speed at fixed distance (narrow / wide):** back -0.6 (-4.7, 3.5)
+/ +3.8 (1.4, 6.1); top -0.7 (-5.4, 3.9) / +1.5 (-1.3, 4.4).
+
+**Robustness, `SpeedST` (pre-specified, run 2026-11-30), top_straight:**
+narrow -1.0 (-6.0, 4.1), wide +1.6 (-1.2, 4.4), wide + quadratic +0.1
+(-4.3, 4.5), driver fixed effects -1.2 (-5.0, 2.6); bandwidth 0.3 to 1.0 all
+include 0; placebos include 0 (wide CIs). 791 clean laps, none missing. The
+trap is at ~4655 m (median |telemetry - SpeedST| 1.0 km/h, mean 3.3), next to
+the 4650 m fixed point, so `SpeedST` is **not independent** of the secondary
+outcome and shares its early-braking bias. It confirms the measurement, and is
+weak evidence about the bias.
+
+**Raw mean Vmax, eligible minus not (no adjustment), all laps / within
+0.5 s:** back +11.5 / +7.5; top +8.4 / +3.2; start +3.6 / -2.2.
+
+**Sensitivity (exploratory, added after seeing results):**
+- Driver fixed effects (narrow): back +4.9 (0.7, 9.1); top -0.6; start -0.4.
+- Back, bandwidth 0.3 / 0.5 / 0.75 / 1.0: +2.8 (CI includes 0) / +4.6 / +7.2
+  / +7.9. Drop-one-driver range +3.5 to +5.8, every CI above 0.
+- Placebo cuts: no jump detected, but wide CIs (weak evidence).
+- Density at the threshold: 57 vs 33 within 0.3 s (p=0.015), 13 vs 10 within
+  0.1 s; reads as a sloping distribution, not clear sorting.
+
+**Reading and implications**
+1. Raw comparisons overstate the effect (back: +11.5 raw vs +4.6 at the
+   threshold).
+2. Back straight: moderate evidence of a gain, "plausibly about 3-5 km/h".
+3. Top straight: **eligible laps (gap within 1 s) are faster in the raw
+   data** (+8.4 all laps, +3.2 near the threshold; 326.9 at gap 0.5-1.0 s vs
+   323.7 at 1.0-1.5 s), the same direction as the back straight. The model
+   does **not** separate this from the gap trend: no jump in the narrow
+   window or with a quadratic. So: pattern present, effect of eligibility not
+   established (and not shown to be zero).
+4. Start straight: no jump detected, consistent with Overtake adding little
+   around 290 km/h (a loose negative control, not a proof). Vmax typically
+   falls ~215 m after the line, before T1 braking.
+5. Not shown: that drivers used Overtake, Overtake vs Boost, any effect on
+   lap time or overtaking.
+
+**Limits:** one race; few laps near the threshold; `eligible` is our
+reconstruction (FastF1 interval stream, interpolated at a **guessed**
+detection point, 5174.9 m; interval is to the car one position ahead);
+fixed-distance speed is biased because more eligible laps have already braked
+there (back 21% vs 7%, top 19% vs 7%); raw-mean error bars ignore
+within-driver correlation.
+
+**Not done:** residual plots, Part 2 (lap time), detection-point sensitivity
+(suggested, not pre-specified). Notebook section 6 and README written
+2026-11-30.
+
 ## Analysis order (updated 2026-10-24: HMM layers shelved, see first block)
 
 **2026-10-24 decision — both HMM layers are shelved** (write-up:
