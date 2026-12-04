@@ -6,9 +6,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 DATA_RAW_DIR = PROJECT_ROOT / "data" / "raw"
 DATA_PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
-MODELS_DIR = PROJECT_ROOT / "models"
-REPORTS_DIR = PROJECT_ROOT / "reports"
-DIAGNOSTICS_DIR = PROJECT_ROOT / "diagnostics"
 
 # TracingInsights per-session folder (github.com/TracingInsights/2026):
 # {Driver}/{lap}_tel.json, corners.json, drivers.json, ...
@@ -66,17 +63,6 @@ RULE_FULL_THROTTLE_PCT = 99       # rule_state baseline label only. Step 04's pe
 
 # Step 04 covariates (project choice, not regulation; override with --full-throttle-threshold).
 PEDAL_FULL_THROTTLE_PCT = 98.0    # throttle % at/above which a non-braking sample is full_throttle
-
-# Step 05 fast-layer HMM (project choices, not regulation).
-FAST_LAYER_N_COMPONENTS = 3       # adopted n (design decision in 07; the --sweep checks it by BIC/AIC)
-FAST_LAYER_ROLLING_LAPS = 5       # speed_baseline_5lap window, the driver's own prior laps
-FAST_LAYER_N_RESTARTS = 5         # random seeds 0..4, best valid log-likelihood kept
-PULSE_SELF_TRANSITION_PRIOR = 0.3 # initial self-transition of the candidate pulse state; initialization only
-# --sweep (old script 10)
-SWEEP_N_MIN, SWEEP_N_MAX = 4, 10
-SWEEP_N_RESTARTS = 20
-SWEEP_COVARIATE_DEVIATION_PCT = 15       # eyeballed confound threshold, same as step 06
-SWEEP_DUPLICATE_STATE_DISTANCE = 0.5     # euclidean distance of z-scored emission means
 
 # Step 07 Overtake eligibility (project choices, not regulation, except the 1 s rule).
 OVERTAKE_ELIGIBLE_GAP_S = 1.0          # gap to the car ahead at the detection point below which next lap is eligible (rule)

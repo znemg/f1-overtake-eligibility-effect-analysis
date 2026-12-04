@@ -12,3 +12,7 @@ _archive/
 _private/
 _baseline/
 _rerun/
+*.egg-info/
+
+# Local working notes (not published)
+CLAUDE.md

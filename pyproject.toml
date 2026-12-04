@@ -5,8 +5,38 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "f1energy"
 version = "0.1.0"
-description = "2026 Miami GP energy-deployment analytics: track encoding, data cleaning, HMM behavior states."
+description = "2026 Miami GP: does Overtake Mode eligibility change straight-line speed? Data cleaning, track and rule encoding, eligibility reconstruction and the regression."
 requires-python = ">=3.11"
+# Exact versions used for the v1 results are pinned in requirements.txt.
+dependencies = [
+    "fastf1",
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "scipy",
+    "statsmodels",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+line-length = 140
+
+[tool.ruff.lint]
+# Pinned so results do not depend on a machine-level ruff config.
+select = ["E4", "E9", "F", "I", "BLE", "RUF100"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "data: reads the real data/processed/ files read-only; skipped when they are missing (select with -m data, exclude with -m 'not data')",
+]

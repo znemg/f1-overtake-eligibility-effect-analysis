@@ -4,7 +4,7 @@ Everything comes from FastF1 (the official F1 live-timing feed, cached
 locally). OpenF1 was used for the gap to the car ahead until 2026-10-16;
 FastF1's own timing stream carries the same field (`IntervalToPositionAhead`,
 about one update every 3.6-3.8 s per driver), so it was dropped. See
-CLAUDE.md "Data sources".
+README.md (data sources).
 """
 import warnings
 
@@ -59,14 +59,17 @@ def lap_car_data(session):
     means.
     """
     blocks = []
+    skipped = []                          # (Driver, LapNumber, reason) for every lap left out
     for _, lap in session.laps.iterlaps():
         if pd.isna(lap["LapNumber"]):
             continue
         try:
             car_data = lap.get_car_data().add_distance()
-        except Exception:
+        except Exception as exc:  # noqa: BLE001  (FastF1 raises several error types for missing car data)
+            skipped.append((lap["Driver"], int(lap["LapNumber"]), f"{type(exc).__name__}: {exc}"))
             continue
         if car_data.empty or "Distance" not in car_data.columns:
+            skipped.append((lap["Driver"], int(lap["LapNumber"]), "no car data or no Distance column"))
             continue
         blocks.append(pd.DataFrame({
             "Driver": lap["Driver"],
@@ -74,6 +77,10 @@ def lap_car_data(session):
             "SessionTime": car_data["SessionTime"].values,
             "Distance": car_data["Distance"].values,
         }))
+    if skipped:
+        print(f"WARNING: {len(skipped)} laps left out of the car-data table (first 10):")
+        for driver, lap_number, reason in skipped[:10]:
+            print(f"  {driver} lap {lap_number}: {reason}")
     return pd.concat(blocks, ignore_index=True)
 
 

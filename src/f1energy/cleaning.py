@@ -66,7 +66,7 @@ def join_weather_backward(laps, weather, tolerance_s):
                 .reset_index(drop=False).rename(columns={"index": "orig_index"})
                 .drop(columns=["Time"]).rename(columns={"LapStartTime": "Time"}))
     merged = pd.merge_asof(by_start, weather_sorted, on="Time", direction="backward",
-                           tolerance=pd.Timedelta(seconds=tolerance_s))
+                           tolerance=pd.to_timedelta(tolerance_s, unit="s"))
     merged = merged.rename(columns={"Time": "LapStartTime"}).set_index("orig_index").sort_index()
     merged.index.name = None
     merged.insert(0, "Time", laps["Time"])

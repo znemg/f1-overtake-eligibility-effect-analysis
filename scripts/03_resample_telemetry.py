@@ -15,7 +15,11 @@ import pandas as pd
 
 from f1energy import features
 from f1energy.config import (
-    ACC_X_SMOOTH_WINDOW, DATA_PROCESSED_DIR, GRID_STEP_M, RULE_FULL_THROTTLE_PCT, TELEMETRY_DIR,
+    ACC_X_SMOOTH_WINDOW,
+    DATA_PROCESSED_DIR,
+    GRID_STEP_M,
+    RULE_FULL_THROTTLE_PCT,
+    TELEMETRY_DIR,
 )
 
 master = pd.read_csv(DATA_PROCESSED_DIR / "master_laps_metadata.csv", index_col=0)

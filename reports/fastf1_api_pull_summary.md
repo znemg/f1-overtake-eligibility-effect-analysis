@@ -3,7 +3,7 @@
 ## session.results
 
 ```
-Saved -> /Users/zhangyimeng/SportsAnalytics/f1/session_results.csv (22 rows x 22 cols)
+Saved -> ./session_results.csv (22 rows x 22 cols)
 Columns: ['DriverNumber', 'BroadcastName', 'Abbreviation', 'DriverId', 'TeamName', 'TeamColor', 'TeamId', 'FirstName', 'LastName', 'FullName', 'HeadshotUrl', 'CountryCode', 'Position', 'ClassifiedPosition', 'GridPosition', 'Q1', 'Q2', 'Q3', 'Time', 'Status', 'Points', 'Laps']
 ```
 
@@ -20,7 +20,7 @@ Columns: ['DriverNumber', 'BroadcastName', 'Abbreviation', 'DriverId', 'TeamName
 ## session.race_control_messages
 
 ```
-Saved -> /Users/zhangyimeng/SportsAnalytics/f1/race_control_messages.csv (176 rows x 9 cols)
+Saved -> ./race_control_messages.csv (176 rows x 9 cols)
 Columns: ['Time', 'Category', 'Message', 'Status', 'Flag', 'Scope', 'Sector', 'RacingNumber', 'Lap']
 ```
 
@@ -35,7 +35,7 @@ Columns: ['Time', 'Category', 'Message', 'Status', 'Flag', 'Scope', 'Sector', 'R
 ## session.track_status
 
 ```
-Saved -> /Users/zhangyimeng/SportsAnalytics/f1/track_status.csv (17 rows x 3 cols)
+Saved -> ./track_status.csv (17 rows x 3 cols)
 Columns: ['Time', 'Status', 'Message']
 ```
 ```
@@ -62,7 +62,7 @@ Columns: ['Time', 'Status', 'Message']
 ## session.get_circuit_info()
 
 ```
-Saved -> /Users/zhangyimeng/SportsAnalytics/f1/circuit_info_fastf1.json
+Saved -> ./circuit_info_fastf1.json
 Corners: 19
 Marshal lights: 19
 Marshal sectors: 20
@@ -84,7 +84,7 @@ Per-corner X/Y distance (FastF1 vs existing), n=19: max=0.00, mean=0.00
 ## session.event
 
 ```
-Saved -> /Users/zhangyimeng/SportsAnalytics/f1/event_info.json
+Saved -> ./event_info.json
 ```
 ```
 {

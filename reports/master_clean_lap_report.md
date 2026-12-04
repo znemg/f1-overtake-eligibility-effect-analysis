@@ -64,8 +64,8 @@ None - GAS's and LAW's incident laps, and all SC-period laps, were already exclu
 ```
 ```
 
-Saved -> /Users/zhangyimeng/SportsAnalytics/f1/data/processed/laps_weather_merged.csv (1040 rows x 40 cols)
+Saved -> ./data/processed/laps_weather_merged.csv (1040 rows x 40 cols)
 ```
 ```
-Saved -> /Users/zhangyimeng/SportsAnalytics/f1/data/processed/master_laps_metadata.csv (1040 rows x 49 cols)
+Saved -> ./data/processed/master_laps_metadata.csv (1040 rows x 49 cols)
 ```

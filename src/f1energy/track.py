@@ -22,7 +22,7 @@ boolean that depends on the previous lap's gap to the car ahead, not a
 distance window, so this layer only encodes where the detection point is.
 There is no `overtake_activation_zone` column.
 
-Sources (record per circuit in CLAUDE.md):
+Sources (record per circuit here):
   - Corner Distance/Angle/XY: FastF1 session.get_circuit_info() or an
     equivalent circuit coordinate file.
   - Straight Mode segments: official circuit guide.

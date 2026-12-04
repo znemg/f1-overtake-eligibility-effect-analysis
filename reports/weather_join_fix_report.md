@@ -35,7 +35,7 @@ Count: 0
 ### Output
 
 ```
-Overwrote /Users/zhangyimeng/SportsAnalytics/f1/laps_weather_merged.csv — shape 1040 rows x 42 cols
+Overwrote ./laps_weather_merged.csv — shape 1040 rows x 42 cols
 Join key: LapStartTime (lap start), direction='backward', tolerance=90s
 clean_pace_lap: 783 True
 clean_telemetry_lap: 791 True

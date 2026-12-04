@@ -1,0 +1,11 @@
+# Pinned to the versions the v1 results were produced with (Python 3.13.3).
+# Runtime: the pipeline scripts, src/f1energy and notebooks/06_v1_regression.ipynb.
+fastf1==3.8.3          # keep pinned: the gap-to-car-ahead data comes from fastf1.api, which may change
+numpy==2.5.1
+pandas==2.3.3
+pyarrow==25.0.0        # parquet files in data/processed
+scipy==1.18.0
+statsmodels==0.14.6
+matplotlib==3.11.0
+ipython==9.15.0        # notebook only
+ipykernel==7.3.0       # notebook only

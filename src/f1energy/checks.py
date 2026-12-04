@@ -4,34 +4,17 @@ with a table that is wrong in a way that would not throw an error by itself.
 
 Written for: master_laps_metadata.csv (step 02), overtake_eligibility.parquet (step 07), and the lap x straight
 table you build for the regression (columns Driver, LapNumber, straight, ...).
+
+The sector-time unit guard is not here: it lives in f1energy.cleaning (check_sector_sum, laptime_cross_check).
 """
 import pandas as pd
 
-from f1energy.config import OVERTAKE_ELIGIBLE_GAP_S, SECTOR_SUM_TOLERANCE_S
+from f1energy.config import OVERTAKE_ELIGIBLE_GAP_S
 
 # Flags in master_laps_metadata.csv where True means the lap is BAD (excluded from the clean set).
 BAD_IF_TRUE = ["is_pit_lap", "is_sc_period", "is_incident_lap"]
 # Flags where True means the lap is OK.
 GOOD_IF_TRUE = ["is_green", "is_accurate"]
-
-
-def check_sector_sum_vs_laptime(laps, tol_s=SECTOR_SUM_TOLERANCE_S):
-    """Raise if Sector1Time + Sector2Time + Sector3Time (s) differs from LapTime_in_seconds (s) by more than tol_s.
-
-    Catches the silent unit bug (sector times turned into nanosecond-scale values by pd.to_timedelta without unit='s').
-    Rows where either side is NaN are skipped. Returns (rows compared, max abs deviation in s).
-    """
-    sector_sum = laps["Sector1Time"] + laps["Sector2Time"] + laps["Sector3Time"]
-    diff = (sector_sum - laps["LapTime_in_seconds"]).abs()
-    comparable = sector_sum.notna() & laps["LapTime_in_seconds"].notna()
-    bad = laps[comparable & (diff > tol_s)]
-    if len(bad) > 0:
-        raise ValueError(
-            f"Sector sum vs LapTime FAILED: {len(bad)}/{int(comparable.sum())} rows exceed {tol_s} s "
-            f"(max {diff[comparable].max():.3f} s):\n"
-            f"{bad[['Driver', 'LapNumber', 'Sector1Time', 'Sector2Time', 'Sector3Time', 'LapTime_in_seconds']].head(10)}"
-        )
-    return int(comparable.sum()), float(diff[comparable].max())
 
 
 def check_filter_polarity(master):
@@ -44,22 +27,22 @@ def check_filter_polarity(master):
       3. the flags are plausible in size: a BAD flag is True on a minority of laps, a GOOD flag on a majority.
     Returns a DataFrame of flag, number of True, share of True.
     """
-    clean = master["clean_telemetry_lap"] == True  # noqa: E712  (NaN-safe)
+    clean = master["clean_telemetry_lap"] == True
     problems = []
     for col in BAD_IF_TRUE:
-        n_clean_but_bad = int((clean & (master[col] == True)).sum())  # noqa: E712
+        n_clean_but_bad = int((clean & (master[col] == True)).sum())
         if n_clean_but_bad:
             problems.append(f"{n_clean_but_bad} clean laps have {col}=True")
     for col in GOOD_IF_TRUE:
-        n_clean_but_bad = int((clean & (master[col] != True)).sum())  # noqa: E712
+        n_clean_but_bad = int((clean & (master[col] != True)).sum())
         if n_clean_but_bad:
             problems.append(f"{n_clean_but_bad} clean laps have {col}!=True")
-    flagged_bad = pd.concat([master[c] == True for c in BAD_IF_TRUE], axis=1).any(axis=1)  # noqa: E712
+    flagged_bad = pd.concat([master[c] == True for c in BAD_IF_TRUE], axis=1).any(axis=1)
     if int((clean & flagged_bad).sum()):
         problems.append("some rows are clean and flagged bad at the same time")
 
     summary = pd.DataFrame({
-        "n_true": [int((master[c] == True).sum()) for c in BAD_IF_TRUE + GOOD_IF_TRUE],  # noqa: E712
+        "n_true": [int((master[c] == True).sum()) for c in BAD_IF_TRUE + GOOD_IF_TRUE],
     }, index=BAD_IF_TRUE + GOOD_IF_TRUE)
     summary["share_true"] = summary["n_true"] / len(master)
     for col in BAD_IF_TRUE:

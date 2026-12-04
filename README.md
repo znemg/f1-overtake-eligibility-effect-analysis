@@ -37,28 +37,35 @@ overtaking. Full discussion: section 6 of
 analysis.
 
 An earlier hidden-Markov-model approach to labelling driving states was
-shelved; see `Phase 1 HMM results and decision to shelve.md`.
+shelved, and its code is not part of this repository.
 
 ## Reproducing
 
-Built with Python 3.13.
+Built with Python 3.13. Set up the data (next section) first.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e .
-pip install pandas==2.3.3 numpy==2.5.1 pyarrow==25.0.0 fastf1==3.8.3 \
-    scipy==1.18.0 statsmodels==0.14.6 matplotlib==3.11.0 jupyter
+pip install -r requirements.txt        # exact versions the results were produced with
+pip install -e ".[dev]"                # the f1energy package, plus pytest and ruff
 
-python scripts/01_fetch_data.py            # needs network
+# pipeline, in order (only step 01 needs the network)
+python scripts/01_fetch_data.py
 python scripts/02_build_clean_laps.py
 python scripts/03_resample_telemetry.py
+python scripts/04_build_covariates.py  # not needed by v1; kept for later analysis
 python scripts/07_overtake_eligibility.py
-jupyter notebook notebooks/06_v1_regression.ipynb
+
+# analysis: open in VS Code or Jupyter and Run All
+notebooks/06_v1_regression.ipynb
+
+# checks
+pytest                                 # unit tests always run; data tests skip if data/processed is missing
+ruff check src scripts tests
 ```
 
-Set up the data below first. `scripts/04_build_covariates.py` is not needed by
-the regression notebook. `fastf1` is pinned because the gap data comes from an
-interface it may change.
+Step numbers skip 05 and 06: the hidden-Markov-model steps that used them were
+shelved. Reusable code lives in `src/f1energy/`; the scripts only call it.
+`fastf1` is pinned because the gap data comes from an interface it may change.
 
 ## Data setup
 
@@ -101,5 +108,10 @@ FastF1 caches its downloads in `~/Library/Caches/fastf1` by default; set
 
 ## Project notes
 
-`CLAUDE.md` holds the working record: data facts, decisions, results and open
-issues. Some of its older sections describe plans that were later dropped.
+`reports/v1_final_diagnosis.md` is the record of what v1 found, with every number cited to its source and the limits
+ranked. `reports/v1_cleanup_audit.md` records the v1 wrap-up clean-up. `FILE_INDEX.md` lists every file.
+
+## Licence and data
+
+The code and text in this repository are under the MIT licence (`LICENSE`). The data files in `data/` come from
+TracingInsights (free to use) and FastF1; the licence does not cover third-party data, so credit the sources above.

@@ -17,8 +17,13 @@ import pandas as pd
 
 from f1energy import cleaning
 from f1energy.config import (
-    DATA_PROCESSED_DIR, DATA_RAW_DIR, INCIDENT_DRIVERS, LAPS_CSV, SECTOR_SUM_TOLERANCE_S,
-    WEATHER_CSV, WEATHER_JOIN_TOLERANCE_S,
+    DATA_PROCESSED_DIR,
+    DATA_RAW_DIR,
+    INCIDENT_DRIVERS,
+    LAPS_CSV,
+    SECTOR_SUM_TOLERANCE_S,
+    WEATHER_CSV,
+    WEATHER_JOIN_TOLERANCE_S,
 )
 
 laps = cleaning.load_laps(LAPS_CSV)
